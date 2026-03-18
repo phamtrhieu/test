@@ -6,10 +6,13 @@ class RecipeProvider with ChangeNotifier {
   List<Recipe> _recipes = [];
   List<Recipe> _filteredRecipes = [];
   bool _isLoading = false;
+  String? _selectedCategory;
+  String _searchQuery = '';
 
   List<Recipe> get recipes => _filteredRecipes.isEmpty && _recipes.isNotEmpty ? _recipes : _filteredRecipes;
   List<Recipe> get filteredRecipes => _filteredRecipes;
   bool get isLoading => _isLoading;
+  String? get selectedCategory => _selectedCategory;
 
   // Tải danh sách món ăn
   Future<void> loadRecipes() async {
@@ -22,21 +25,42 @@ class RecipeProvider with ChangeNotifier {
     // 2. Chuyển đổi List Map thành List<Recipe> bằng hàm từ .fromMap đã viết ở Model
     _recipes = rawData.map((map) => Recipe.fromMap(map)).toList();
 
-    _filteredRecipes = _recipes;
+    _applyFilters();
     _isLoading = false;
+    notifyListeners();
+  }
+
+  // Lọc theo danh mục
+  void filterByCategory(String? category) {
+    _selectedCategory = category;
+    _applyFilters();
     notifyListeners();
   }
 
   // Tìm kiếm món ăn (Điểm cộng)
   void searchRecipes(String query) {
-    if (query.isEmpty) {
-      _filteredRecipes = _recipes;
-    } else {
-      _filteredRecipes = _recipes
-          .where((r) => r.title.toLowerCase().contains(query.toLowerCase()))
+    _searchQuery = query;
+    _applyFilters();
+    notifyListeners();
+  }
+
+  // Áp dụng cả 2 bộ lọc (tìm kiếm + danh mục)
+  void _applyFilters() {
+    List<Recipe> result = _recipes;
+
+    // Lọc theo danh mục
+    if (_selectedCategory != null && _selectedCategory!.isNotEmpty) {
+      result = result.where((r) => r.category == _selectedCategory).toList();
+    }
+
+    // Lọc theo từ khóa tìm kiếm
+    if (_searchQuery.isNotEmpty) {
+      result = result
+          .where((r) => r.title.toLowerCase().contains(_searchQuery.toLowerCase()))
           .toList();
     }
-    notifyListeners();
+
+    _filteredRecipes = result;
   }
 
   // Future<void> addRecipe(Recipe recipe) async {
